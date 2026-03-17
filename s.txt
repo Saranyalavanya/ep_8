@@ -1,0 +1,4 @@
+import java.util*;
+class Arms{
+Scanner sc=new Scanner(System.in);
+int a=nextInt();

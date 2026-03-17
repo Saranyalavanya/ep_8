@@ -1,0 +1,54 @@
+import numpy as np
+from sklearn import datasets
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import torchbnn as bnn
+import matplotlib.pyplot as plt
+
+# Load Iris dataset
+dataset = datasets.load_iris()
+data = dataset.data
+target = dataset.target
+
+# Convert to tensor
+data_tensor = torch.from_numpy(data).float()
+target_tensor = torch.from_numpy(target).long()
+
+# Model
+model = nn.Sequential(
+    bnn.BayesLinear(0, 0.1, 4, 100),
+    nn.ReLU(),
+    bnn.BayesLinear(0, 0.1, 100, 3)
+)
+
+loss_fn = nn.CrossEntropyLoss()
+kl_loss = bnn.BKLLoss()
+optimizer = optim.Adam(model.parameters(), lr=0.01)
+
+# Training
+for step in range(1000):
+    output = model(data_tensor)
+
+    ce = loss_fn(output, target_tensor)
+    kl = kl_loss(model)
+
+    loss = ce + 0.01 * kl
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+
+# Prediction
+output = model(data_tensor)
+_, predicted = torch.max(output.data, 1)
+
+correct = (predicted == target_tensor).sum()
+accuracy = 100 * float(correct) / target_tensor.size(0)
+
+print("Accuracy:", accuracy)
+
+# Graph
+plt.scatter(data[:,0], data[:,1], c=predicted)
+plt.title("Prediction")
+plt.show()
